@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Konkurs</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:        #0f0f1a;
+  --bg2:       #161628;
+  --bg3:       #1e1e38;
+  --card:      #1a1a30;
+  --border:    #2a2a4a;
+  --accent:    #7c5cfc;
+  --accent2:   #c084fc;
+  --gold:      #fbbf24;
+  --silver:    #94a3b8;
+  --bronze:    #cd7c54;
+  --green:     #22c55e;
+  --red:       #ef4444;
+  --text:      #f1f1ff;
+  --text2:     #a0a0c0;
+  --text3:     #6060a0;
+  --radius:    16px;
+  --radius-sm: 10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;overflow-x:hidden}
+
+.nav{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;padding:0 4px}
+.nav-btn{flex:1;padding:13px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;border:none;background:none;color:var(--text3);font-size:10px;font-weight:600;letter-spacing:.3px;transition:color .2s;position:relative}
+.nav-btn svg{width:22px;height:22px;transition:transform .2s}
+.nav-btn.active{color:var(--accent2)}
+.nav-btn.active svg{transform:scale(1.15)}
+.nav-btn.active::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px 2px 0 0}
+
+.page{display:none;padding:16px;min-height:calc(100vh - 52px);animation:fadeUp .25s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.card-title{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--text3);text-transform:uppercase;margin-bottom:12px}
+
+.hero{background:linear-gradient(135deg,#1a1040 0%,#2a1060 50%,#1a1040 100%);border:1px solid #3a2080;border-radius:var(--radius);padding:20px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(124,92,252,.3) 0%,transparent 70%)}
+.hero-row{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.avatar{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;flex-shrink:0;box-shadow:0 0 20px rgba(124,92,252,.4)}
+.hero-info{flex:1;min-width:0}
+.hero-name{font-size:18px;font-weight:700;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-sub{font-size:12px;color:var(--text2)}
+.rank-badge{background:linear-gradient(135deg,var(--accent),var(--accent2));padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
+
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat-box{background:rgba(255,255,255,.05);border-radius:var(--radius-sm);padding:10px;text-align:center}
+.stat-val{font-size:20px;font-weight:800;line-height:1;margin-bottom:2px}
+.stat-lbl{font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.3px}
+
+.prog-wrap{margin-top:14px}
+.prog-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.prog-label{font-size:12px;color:var(--text2)}
+.prog-pct{font-size:12px;font-weight:700;color:var(--accent2)}
+.prog-bar{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+.invite-box{background:linear-gradient(135deg,rgba(124,92,252,.15),rgba(192,132,252,.1));border:1px solid rgba(124,92,252,.3);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.invite-link{font-family:monospace;font-size:12px;color:var(--accent2);word-break:break-all;margin:8px 0;padding:8px;background:rgba(0,0,0,.3);border-radius:8px;cursor:pointer;user-select:all}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-size:14px;font-weight:700;transition:all .15s}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 15px rgba(124,92,252,.3)}
+.btn-secondary{background:rgba(255,255,255,.08);color:var(--text);border:1px solid var(--border)}
+.btn:active{transform:scale(.97);opacity:.9}
+
+.lb-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-sm);margin-bottom:6px;background:var(--card);border:1px solid var(--border);position:relative}
+.lb-item.me{border-color:var(--accent);background:rgba(124,92,252,.12)}
+.lb-item.prize{border-color:rgba(251,191,36,.3)}
+.lb-rank{width:32px;text-align:center;font-size:20px;flex-shrink:0}
+.lb-rank-num{width:32px;text-align:center;font-size:13px;font-weight:800;color:var(--text3);flex-shrink:0}
+.lb-av{width:38px;height:38px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0}
+.lb-info{flex:1;min-width:0}
+.lb-name{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-un{font-size:11px;color:var(--text3)}
+.lb-score{text-align:right;flex-shrink:0}
+.lb-ball{font-size:16px;font-weight:800;color:var(--accent2)}
+.lb-ball-lbl{font-size:10px;color:var(--text3)}
+.me-tag{position:absolute;right:8px;top:4px;font-size:9px;font-weight:700;color:var(--accent2);letter-spacing:.5px}
+.prize-tag{font-size:10px;color:var(--gold);margin-top:1px}
+
+.my-rank-bar{position:sticky;bottom:0;background:linear-gradient(135deg,rgba(26,16,64,.97),rgba(42,16,96,.97));border-top:1px solid var(--accent);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);margin:0 -16px}
+
+.rw-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid var(--border)}
+.rw-item.unlocked{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.05)}
+.rw-item.delivered{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.08)}
+.rw-item.mine{border-color:var(--gold);background:rgba(251,191,36,.07)}
+.rw-icon{width:44px;height:44px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;background:rgba(255,255,255,.06)}
+.rw-icon.unlocked{background:rgba(34,197,94,.12)}
+.rw-icon.delivered{background:rgba(34,197,94,.15)}
+.rw-icon.place{background:rgba(251,191,36,.12)}
+.rw-icon.mine{background:rgba(251,191,36,.2)}
+.rw-body{flex:1;min-width:0}
+.rw-title{font-size:14px;font-weight:700;margin-bottom:2px}
+.rw-sub{font-size:12px;color:var(--text3)}
+.rw-status{flex-shrink:0;font-size:20px}
+
+.section-head{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--text3);text-transform:uppercase;margin:16px 0 8px;display:flex;align-items:center;gap:6px}
+.section-head::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.adm-stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;text-align:center}
+.adm-val{font-size:24px;font-weight:800;color:var(--accent2)}
+.adm-lbl{font-size:11px;color:var(--text3);margin-top:2px}
+.adm-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.adm-row:last-child{border-bottom:none}
+
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:999;padding:20px}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading p{color:var(--text3);font-size:13px;text-align:center}
+
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(124,92,252,.95);color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;pointer-events:none;z-index:200;white-space:nowrap;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.empty{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty p{font-size:14px}
+
+.copy-hint{font-size:11px;color:var(--text3);text-align:center;margin-top:6px}
+.err-box{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:var(--radius-sm);padding:12px;margin:8px 0;font-size:12px;color:#fca5a5;word-break:break-all}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <p id="loading-msg">Yuklanmoqda...</p>
+</div>
+
+<div id="toast"></div>
+
+<!-- NAV -->
+<nav class="nav" id="nav" style="display:none">
+  <button class="nav-btn active" onclick="goto('profile')" id="nb-profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+    Profil
+  </button>
+  <button class="nav-btn" onclick="goto('leaderboard')" id="nb-leaderboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M18 20V10M12 20V4M6 20v-6"/>
+    </svg>
+    Reyting
+  </button>
+  <button class="nav-btn" onclick="goto('rewards')" id="nb-rewards">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M20 12v10H4V12M22 7H2v5h20V7zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+    </svg>
+    Sovg'alar
+  </button>
+  <button class="nav-btn" onclick="goto('invite')" id="nb-invite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/>
+    </svg>
+    Taklif
+  </button>
+  <button class="nav-btn" onclick="goto('admin')" id="nb-admin" style="display:none">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.07 4.93a10 10 0 0 0-14.14 0M4.93 19.07a10 10 0 0 0 14.14 0"/>
+      <path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>
+    </svg>
+    Admin
+  </button>
+</nav>
+
+<!-- PROFILE -->
+<div class="page active" id="page-profile">
+  <div class="hero" id="hero">
+    <div class="hero-row">
+      <div class="avatar" id="av">?</div>
+      <div class="hero-info">
+        <div class="hero-name" id="p-name">—</div>
+        <div class="hero-sub" id="p-un">@—</div>
+      </div>
+      <div class="rank-badge" id="p-rank">#—</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-val" id="p-ball" style="color:var(--accent2)">0</div>
+        <div class="stat-lbl">BALL</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="p-rank2" style="color:var(--gold)">#—</div>
+        <div class="stat-lbl">O'RIN</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="p-joined" style="color:var(--green);font-size:14px">—</div>
+        <div class="stat-lbl">QO'SHILGAN</div>
+      </div>
+    </div>
+    <div class="prog-wrap" id="prog-wrap" style="display:none">
+      <div class="prog-header">
+        <span class="prog-label" id="prog-label">Keyingi sovg'agacha</span>
+        <span class="prog-pct" id="prog-pct">0%</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:4px" id="prog-sub"></div>
+    </div>
+  </div>
+
+  <div class="card" id="place-rw-card" style="display:none">
+    <div class="card-title">🏅 O'rin sovg'asi</div>
+    <div style="font-size:22px;text-align:center;padding:8px 0" id="place-rw-text"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Konkursda holat</div>
+    <div class="adm-row">
+      <span style="color:var(--text2)">Taklif qilganlar soni</span>
+      <span style="font-weight:700" id="p-ref-cnt">0 ta</span>
+    </div>
+    <div class="adm-row">
+      <span style="color:var(--text2)">Ro'yxatdan o'tgan</span>
+      <span style="font-weight:700" id="p-date">—</span>
+    </div>
+    <div class="adm-row">
+      <span style="color:var(--text2)">Reyting o'rni</span>
+      <span style="font-weight:700" id="p-rank3">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="page" id="page-leaderboard">
+  <div style="text-align:center;margin-bottom:16px">
+    <div style="font-size:32px;margin-bottom:4px">🏆</div>
+    <div style="font-size:18px;font-weight:800">Reyting Jadvali</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:2px" id="lb-sub">Yuklanmoqda...</div>
+  </div>
+
+  <div id="podium" style="display:none;margin-bottom:20px">
+    <div style="display:flex;align-items:flex-end;justify-content:center;gap:8px;height:120px">
+      <div id="pod-2" style="flex:1;text-align:center;opacity:0;transition:all .4s .1s">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="pod2-name"></div>
+        <div style="font-size:12px;color:var(--text3)" id="pod2-score"></div>
+        <div style="background:linear-gradient(to top,#475569,#64748b);border-radius:8px 8px 0 0;height:70px;display:flex;align-items:center;justify-content:center;font-size:28px">🥈</div>
+      </div>
+      <div id="pod-1" style="flex:1;text-align:center;opacity:0;transition:all .4s">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="pod1-name"></div>
+        <div style="font-size:12px;color:var(--text3)" id="pod1-score"></div>
+        <div style="background:linear-gradient(to top,#b45309,#fbbf24);border-radius:8px 8px 0 0;height:100px;display:flex;align-items:center;justify-content:center;font-size:36px">🥇</div>
+      </div>
+      <div id="pod-3" style="flex:1;text-align:center;opacity:0;transition:all .4s .2s">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="pod3-name"></div>
+        <div style="font-size:12px;color:var(--text3)" id="pod3-score"></div>
+        <div style="background:linear-gradient(to top,#7c5c3e,#cd7c54);border-radius:8px 8px 0 0;height:55px;display:flex;align-items:center;justify-content:center;font-size:24px">🥉</div>
+      </div>
+    </div>
+    <div style="height:3px;background:linear-gradient(90deg,transparent,var(--border),transparent)"></div>
+  </div>
+
+  <div id="lb-list"></div>
+
+  <div id="my-rank-bar" class="my-rank-bar" style="display:none">
+    <div>
+      <div style="font-size:11px;color:var(--text3)">SIZNING O'RNINGIZ</div>
+      <div style="font-size:16px;font-weight:800" id="my-rank-val">#—</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:11px;color:var(--text3)">BALLARINGIZ</div>
+      <div style="font-size:16px;font-weight:800;color:var(--accent2)" id="my-rank-ball">0</div>
+    </div>
+  </div>
+</div>
+
+<!-- REWARDS -->
+<div class="page" id="page-rewards">
+  <div id="rw-content">
+    <div class="empty"><div class="empty-icon">⏳</div><p>Yuklanmoqda...</p></div>
+  </div>
+</div>
+
+<!-- INVITE -->
+<div class="page" id="page-invite">
+  <div class="hero" style="text-align:center;padding:24px 20px">
+    <div style="font-size:40px;margin-bottom:8px">🚀</div>
+    <div style="font-size:20px;font-weight:800;margin-bottom:4px">Do'stlarni taklif qiling</div>
+    <div style="font-size:13px;color:var(--text2)">Har bir a'zo = 1 ball</div>
+  </div>
+  <div class="invite-box">
+    <div class="card-title">🔗 Sizning havolangiz</div>
+    <div class="invite-link" id="inv-link" onclick="copyLink()">Yuklanmoqda...</div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-primary" onclick="copyLink()" style="flex:1">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Nusxalash
+      </button>
+      <button class="btn btn-secondary" onclick="shareLink()" style="flex:1">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/>
+        </svg>
+        Ulashish
+      </button>
+    </div>
+    <div class="copy-hint">☝️ Havolani bosib ham nusxalashingiz mumkin</div>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 Taklif statistikasi</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="adm-stat">
+        <div class="adm-val" id="inv-cnt">0</div>
+        <div class="adm-lbl">TAKLIF</div>
+      </div>
+      <div class="adm-stat">
+        <div class="adm-val" id="inv-rank">—</div>
+        <div class="adm-lbl">O'RIN</div>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="inv-next-card" style="display:none">
+    <div class="card-title">🎁 Keyingi sovg'a</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:10px" id="inv-next-lbl"></div>
+    <div class="prog-bar"><div class="prog-fill" id="inv-prog" style="width:0%"></div></div>
+    <div style="font-size:12px;color:var(--text3);margin-top:6px" id="inv-prog-sub"></div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="page" id="page-admin">
+  <div style="text-align:center;margin-bottom:16px">
+    <div style="font-size:32px;margin-bottom:4px">⚙️</div>
+    <div style="font-size:18px;font-weight:800">Admin Panel</div>
+  </div>
+  <div id="admin-content">
+    <div class="empty"><div class="empty-icon">🔒</div><p>Ruxsat yo'q</p></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// CONFIG — bu yerga bot username'ni yozing!
+// ═══════════════════════════════════════════════════════
+const CONFIG = {
+  botUsername: '',      // ← Masalan: 'mycontestbot'  (bo'sh qolsa backend'dan olinadi)
+  apiBase: '',          // ← Bo'sh = same origin. Boshqa server: 'https://yourserver.com'
+};
+
+// ═══════════════════════════════════════════════════════
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const INIT_DATA = tg?.initData || '';
+
+let myData = null, lbData = null, rwData = null, admData = null;
+let myLink = '';
+let botUsername = CONFIG.botUsername || '';
+
+// ── API ──────────────────────────────────────────────────
+async function api(path, body = {}) {
+  const url = CONFIG.apiBase + path;
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ init_data: INIT_DATA, ...body }),
+    });
+  } catch (netErr) {
+    throw new Error('Server bilan aloqa yo\'q. URL: ' + url);
+  }
+  if (!res.ok) {
+    let errMsg = res.status + ' ' + res.statusText;
+    try { const e = await res.json(); errMsg = e.error || errMsg; } catch {}
+    throw new Error(errMsg);
+  }
+  return res.json();
+}
+
+// ── TOAST ─────────────────────────────────────────────────
+function toast(msg, dur = 2000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ── NAV ───────────────────────────────────────────────────
+function goto(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('nb-' + id).classList.add('active');
+  if (id === 'leaderboard' && !lbData) loadLB();
+  if (id === 'rewards' && !rwData) loadRewards();
+  if (id === 'admin' && !admData) loadAdmin();
+  window.scrollTo(0, 0);
+}
+
+// ── INIT ──────────────────────────────────────────────────
+async function init() {
+  // Telegram context tekshiruvi
+  if (!INIT_DATA) {
+    setLoadingError(
+      '⚠️ Telegram orqali oching',
+      'Bu Mini App faqat Telegram ichida ishlaydi.\nBot\'dan /start bosing va "Mini App" tugmasini bosing.'
+    );
+    return;
+  }
+
+  setLoadingMsg('Ma\'lumotlar yuklanmoqda...');
+
+  try {
+    myData = await api('/api/me');
+
+    // Bot username'ni backend'dan olish
+    if (!botUsername && myData.bot_username) {
+      botUsername = myData.bot_username;
+    }
+
+    renderProfile();
+    renderInvite();
+
+    if (myData.is_admin) {
+      document.getElementById('nb-admin').style.display = '';
+    }
+
+    hideLoading();
+  } catch (e) {
+    console.error('Init error:', e);
+    setLoadingError('❌ Xatolik yuz berdi', e.message);
+  }
+}
+
+function setLoadingMsg(msg) {
+  document.getElementById('loading-msg').textContent = msg;
+}
+
+function hideLoading() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('nav').style.display = 'flex';
+}
+
+function setLoadingError(title, detail) {
+  const ld = document.getElementById('loading');
+  ld.innerHTML = `
+    <div style="text-align:center;padding:20px;max-width:320px">
+      <div style="font-size:48px;margin-bottom:16px">${title.split(' ')[0]}</div>
+      <div style="font-size:16px;font-weight:700;color:#f1f1ff;margin-bottom:8px">
+        ${title.replace(/^[^\s]+\s/, '')}
+      </div>
+      <div class="err-box">${esc(detail)}</div>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="location.reload()">
+        🔄 Qayta urinib ko'rish
+      </button>
+    </div>`;
+}
+
+// ── PROFILE ───────────────────────────────────────────────
+function renderProfile() {
+  const d = myData;
+  const initials = (d.full_name || '?').split(' ').map(w => w[0] || '').join('').toUpperCase().slice(0, 2) || '?';
+  document.getElementById('av').textContent = initials;
+  document.getElementById('p-name').textContent = d.full_name || '—';
+  document.getElementById('p-un').textContent = d.username ? '@' + d.username : 'Username yo\'q';
+
+  const ri = rankIcon(d.rank);
+  document.getElementById('p-rank').textContent = ri;
+  document.getElementById('p-rank2').textContent = ri;
+  document.getElementById('p-rank3').textContent = ri;
+  document.getElementById('p-ball').textContent = fmt(d.ref_count);
+  document.getElementById('p-ref-cnt').textContent = fmt(d.ref_count) + ' ta';
+  document.getElementById('p-date').textContent = (d.joined_at || '').slice(0, 10) || '—';
+  document.getElementById('p-joined').textContent = (d.joined_at || '').slice(0, 7) || '—';
+
+  if (d.next_threshold) {
+    const pct = Math.min(100, Math.round(d.ref_count / d.next_threshold * 100));
+    const rem = d.next_threshold - d.ref_count;
+    document.getElementById('prog-wrap').style.display = '';
+    document.getElementById('prog-label').textContent = `Keyingi sovg'a: ${fmt(d.next_threshold)} ta`;
+    document.getElementById('prog-pct').textContent = pct + '%';
+    setTimeout(() => { document.getElementById('prog-fill').style.width = pct + '%'; }, 100);
+    document.getElementById('prog-sub').textContent = `Yana ${fmt(rem)} ta kerak`;
+  }
+
+  if (d.place_reward) {
+    document.getElementById('place-rw-card').style.display = '';
+    document.getElementById('place-rw-text').textContent = `🏅 ${rankIcon(d.rank)} O'rin sovg'asi sizniki!`;
+  }
+}
+
+// ── LEADERBOARD ───────────────────────────────────────────
+async function loadLB() {
+  const list = document.getElementById('lb-list');
+  list.innerHTML = '<div class="empty"><div class="spinner" style="margin:auto"></div></div>';
+  try {
+    lbData = await api('/api/leaderboard');
+    renderLB();
+  } catch (e) {
+    list.innerHTML = `<div class="empty"><p>Xatolik: ${esc(e.message)}</p></div>`;
+  }
+}
+
+function renderLB() {
+  const { leaderboard: lb, my_uid } = lbData;
+  document.getElementById('lb-sub').textContent = `Jami ${lb.length} ta ishtirokchi`;
+
+  if (lb.length >= 3) {
+    const pd = document.getElementById('podium');
+    pd.style.display = '';
+    document.getElementById('pod1-name').textContent = shortName(lb[0].full_name);
+    document.getElementById('pod1-score').textContent = fmt(lb[0].ref_count) + ' ball';
+    document.getElementById('pod2-name').textContent = shortName(lb[1].full_name);
+    document.getElementById('pod2-score').textContent = fmt(lb[1].ref_count) + ' ball';
+    document.getElementById('pod3-name').textContent = shortName(lb[2].full_name);
+    document.getElementById('pod3-score').textContent = fmt(lb[2].ref_count) + ' ball';
+    setTimeout(() => {
+      document.getElementById('pod-1').style.opacity = '1';
+      document.getElementById('pod-2').style.opacity = '1';
+      document.getElementById('pod-3').style.opacity = '1';
+    }, 100);
+  }
+
+  const list = document.getElementById('lb-list');
+  let html = '';
+
+  lb.forEach((u, i) => {
+    const rank = u.rank;
+    const isMe = u.user_id === my_uid;
+    const rankEl = rank <= 3
+      ? `<div class="lb-rank">${['🥇','🥈','🥉'][rank - 1]}</div>`
+      : `<div class="lb-rank-num">${rank}</div>`;
+    const initials = (u.full_name || '?').split(' ').map(w => w[0] || '').join('').toUpperCase().slice(0, 2) || '?';
+    const prizeTag = u.has_prize ? `<div class="prize-tag">🎁 O'rin sovg'asi bor</div>` : '';
+    const meTag = isMe ? `<div class="me-tag">SIZ</div>` : '';
+    const cls = isMe ? 'lb-item me' : (u.has_prize ? 'lb-item prize' : 'lb-item');
+    html += `<div class="${cls}">
+      ${rankEl}
+      <div class="lb-av" style="${avColor(rank)}">${initials}</div>
+      <div class="lb-info">
+        <div class="lb-name">${esc(u.full_name)}</div>
+        <div class="lb-un">${u.username ? '@' + u.username : ''} ${prizeTag}</div>
+      </div>
+      <div class="lb-score">
+        <div class="lb-ball">${fmt(u.ref_count)}</div>
+        <div class="lb-ball-lbl">ball</div>
+      </div>
+      ${meTag}
+    </div>`;
+  });
+
+  if (!lb.length) html = '<div class="empty"><div class="empty-icon">📭</div><p>Hali hech kim yo\'q</p></div>';
+  list.innerHTML = html;
+
+  const me = lb.find(u => u.user_id === my_uid);
+  if (me && me.rank > 10) {
+    const bar = document.getElementById('my-rank-bar');
+    bar.style.display = 'flex';
+    document.getElementById('my-rank-val').textContent = '#' + me.rank;
+    document.getElementById('my-rank-ball').textContent = fmt(me.ref_count);
+  }
+}
+
+// ── REWARDS ───────────────────────────────────────────────
+async function loadRewards() {
+  const cont = document.getElementById('rw-content');
+  cont.innerHTML = '<div class="empty"><div class="spinner" style="margin:auto"></div></div>';
+  try {
+    rwData = await api('/api/rewards');
+    renderRewards();
+  } catch (e) {
+    cont.innerHTML = `<div class="empty"><p>Xatolik: ${esc(e.message)}</p></div>`;
+  }
+}
+
+function renderRewards() {
+  const { ref_count, threshold_rewards: th, place_rewards: pl } = rwData;
+  let html = '';
+
+  html += `<div class="card" style="text-align:center;background:linear-gradient(135deg,#1a1040,#2a1060);border-color:#3a2080">
+    <div style="font-size:13px;color:var(--text2)">Sizning ballaringiz</div>
+    <div style="font-size:36px;font-weight:800;color:var(--accent2);margin:4px 0">${fmt(ref_count)}</div>
+    <div style="font-size:12px;color:var(--text3)">ball</div>
+  </div>`;
+
+  if (th && th.length) {
+    html += `<div class="section-head">📊 Referal soni uchun sovg'alar</div>`;
+    th.forEach(r => {
+      let cls = 'rw-item', icls = 'rw-icon', icon = '🔒', statusIcon = '🔒';
+      if (r.delivered) { cls = 'rw-item delivered'; icls = 'rw-icon delivered'; icon = typeIcon(r.type); statusIcon = '✅'; }
+      else if (r.unlocked) { cls = 'rw-item unlocked'; icls = 'rw-icon unlocked'; icon = typeIcon(r.type); statusIcon = '🔓'; }
+      const pct = Math.min(100, Math.round(ref_count / r.threshold * 100));
+      const progBar = !r.unlocked ? `<div class="prog-bar" style="margin-top:6px;height:4px">
+        <div class="prog-fill" style="width:${pct}%"></div></div>
+        <div style="font-size:10px;color:var(--text3);margin-top:3px">${pct}% — ${fmt(r.threshold - ref_count)} ta qoldi</div>` : '';
+      html += `<div class="${cls}">
+        <div class="${icls}">${icon}</div>
+        <div class="rw-body">
+          <div class="rw-title">${fmt(r.threshold)} ta referal</div>
+          <div class="rw-sub">${esc((r.caption || 'Maxsus sovg\'a').split('\n')[0].slice(0, 50))}</div>
+          ${progBar}
+        </div>
+        <div class="rw-status">${statusIcon}</div>
+      </div>`;
+    });
+  }
+
+  if (pl && pl.length) {
+    html += `<div class="section-head">🏅 O'rin uchun sovg'alar</div>`;
+    pl.forEach(r => {
+      const pi = [, '🥇', '🥈', '🥉'][r.place] || (r.place + '-o\'rin');
+      const cls = r.is_mine ? 'rw-item mine' : 'rw-item';
+      const icls = r.is_mine ? 'rw-icon mine' : 'rw-icon place';
+      const meTag = r.is_mine ? `<div style="font-size:10px;color:var(--gold);font-weight:700;margin-top:2px">← SIZ!</div>` : '';
+      html += `<div class="${cls}">
+        <div class="${icls}">${pi}</div>
+        <div class="rw-body">
+          <div class="rw-title">${r.place}-o'rin uchun sovg'a</div>
+          <div class="rw-sub">${esc((r.caption || 'Sovg\'a').split('\n')[0].slice(0, 50))}</div>
+          ${meTag}
+        </div>
+        <div class="rw-status">${typeIcon(r.type)}</div>
+      </div>`;
+    });
+  }
+
+  if ((!th || !th.length) && (!pl || !pl.length)) {
+    html += `<div class="empty"><div class="empty-icon">🎁</div><p>Hozircha sovg'alar yo'q</p></div>`;
+  }
+
+  document.getElementById('rw-content').innerHTML = html;
+}
+
+// ── INVITE ────────────────────────────────────────────────
+function renderInvite() {
+  if (!myData) return;
+  // Bot username: CONFIG → backend → fallback
+  const uname = botUsername || 'yourbot';
+  myLink = `https://t.me/${uname}?start=${myData.user_id}`;
+  document.getElementById('inv-link').textContent = myLink;
+  document.getElementById('inv-cnt').textContent = fmt(myData.ref_count);
+  document.getElementById('inv-rank').textContent = rankIcon(myData.rank);
+
+  if (myData.next_threshold) {
+    const pct = Math.min(100, Math.round(myData.ref_count / myData.next_threshold * 100));
+    const rem = myData.next_threshold - myData.ref_count;
+    document.getElementById('inv-next-card').style.display = '';
+    document.getElementById('inv-next-lbl').textContent = `${fmt(myData.ref_count)} / ${fmt(myData.next_threshold)} ta referal`;
+    setTimeout(() => { document.getElementById('inv-prog').style.width = pct + '%'; }, 200);
+    document.getElementById('inv-prog-sub').textContent = `Yana ${fmt(rem)} ta taklif qiling!`;
+  }
+}
+
+function copyLink() {
+  if (!myLink || myLink.includes('yourbot')) {
+    toast('⚠️ Havola hali tayyorlanmadi'); return;
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(myLink)
+      .then(() => toast('✅ Havola nusxalandi!'))
+      .catch(() => fallbackCopy());
+  } else {
+    fallbackCopy();
+  }
+}
+
+function fallbackCopy() {
+  const ta = document.createElement('textarea');
+  ta.value = myLink; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); toast('✅ Havola nusxalandi!'); }
+  catch { toast('❌ Nusxalashda xato'); }
+  document.body.removeChild(ta);
+}
+
+function shareLink() {
+  if (!myLink) return;
+  const url = `https://t.me/share/url?url=${encodeURIComponent(myLink)}&text=${encodeURIComponent('🎁 Konkursda qatnashing!')}`;
+  if (tg) tg.openTelegramLink(url);
+  else window.open(url, '_blank');
+}
+
+// ── ADMIN ──────────────────────────────────────────────────
+async function loadAdmin() {
+  const cont = document.getElementById('admin-content');
+  if (!myData?.is_admin) {
+    cont.innerHTML = '<div class="empty"><div class="empty-icon">🔒</div><p>Ruxsat yo\'q</p></div>'; return;
+  }
+  cont.innerHTML = '<div class="empty"><div class="spinner" style="margin:auto"></div></div>';
+  try {
+    admData = await api('/api/stats');
+    renderAdmin();
+  } catch (e) {
+    cont.innerHTML = `<div class="empty"><p>Xatolik: ${esc(e.message)}</p></div>`;
+  }
+}
+
+function renderAdmin() {
+  const s = admData;
+  const tr = s.today >= s.yesterday ? '📈' : '📉';
+  document.getElementById('admin-content').innerHTML = `
+    <div class="adm-grid">
+      <div class="adm-stat"><div class="adm-val">${fmt(s.total)}</div><div class="adm-lbl">JAMI</div></div>
+      <div class="adm-stat"><div class="adm-val">${fmt(s.active_subs)}</div><div class="adm-lbl">A'ZO</div></div>
+      <div class="adm-stat"><div class="adm-val" style="color:var(--gold)">${fmt(s.today)}</div><div class="adm-lbl">BUGUN</div></div>
+      <div class="adm-stat"><div class="adm-val">${fmt(s.yesterday)}</div><div class="adm-lbl">KECHA</div></div>
+    </div>
+    <div class="adm-grid">
+      <div class="adm-stat"><div class="adm-val" style="color:var(--green)">${fmt(s.week)}</div><div class="adm-lbl">7 KUN</div></div>
+      <div class="adm-stat"><div class="adm-val" style="color:var(--green)">${fmt(s.month)}</div><div class="adm-lbl">30 KUN</div></div>
+      <div class="adm-stat"><div class="adm-val" style="color:var(--red)">${fmt(s.banned)}</div><div class="adm-lbl">BAN</div></div>
+      <div class="adm-stat"><div class="adm-val" style="color:var(--accent2)">${fmt(s.total_refs)}</div><div class="adm-lbl">REFERALLAR</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">👑 Eng faol ishtirokchi</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0">
+        <div style="font-size:15px;font-weight:700">${esc(s.top_name)}</div>
+        <div style="font-size:18px;font-weight:800;color:var(--accent2)">${fmt(s.top_count)} ball</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📈 O'sish dinamikasi</div>
+      <div class="adm-row">
+        <span style="color:var(--text2)">Bugun / Kecha</span>
+        <span style="font-weight:700">${fmt(s.today)} ${tr} ${fmt(s.yesterday)}</span>
+      </div>
+      <div class="adm-row">
+        <span style="color:var(--text2)">Haftalik o'sish</span>
+        <span style="font-weight:700;color:var(--green)">${fmt(s.week)} ta</span>
+      </div>
+      <div class="adm-row">
+        <span style="color:var(--text2)">Oylik o'sish</span>
+        <span style="font-weight:700;color:var(--green)">${fmt(s.month)} ta</span>
+      </div>
+    </div>
+    <button class="btn btn-secondary" onclick="admData=null;loadAdmin()">🔄 Yangilash</button>
+  `;
+}
+
+// ── UTILS ──────────────────────────────────────────────────
+function fmt(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function esc(s) { const d = document.createElement('div'); d.textContent = String(s || ''); return d.innerHTML; }
+function shortName(n) { const p = (n || '').split(' '); return p.length > 1 ? p[0] + ' ' + p[1][0] + '.' : p[0]; }
+function typeIcon(t) { return { photo: '📸', video: '📹', document: '📁', text: '📝' }[t] || '🎁'; }
+function rankIcon(r) {
+  if (r === 1) return '🥇'; if (r === 2) return '🥈'; if (r === 3) return '🥉';
+  return '#' + r;
+}
+function avColor(rank) {
+  if (rank === 1) return 'background:linear-gradient(135deg,#b45309,#fbbf24)';
+  if (rank === 2) return 'background:linear-gradient(135deg,#475569,#94a3b8)';
+  if (rank === 3) return 'background:linear-gradient(135deg,#7c5c3e,#cd7c54)';
+  const colors = ['#7c5cfc','#06b6d4','#22c55e','#f59e0b','#ef4444','#ec4899','#8b5cf6','#14b8a6'];
+  return 'background:' + colors[rank % colors.length];
+}
+
+init();
+</script>
+</body>
+</html>
